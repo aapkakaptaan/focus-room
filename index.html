@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Focus Room</title>
+<style>
+:root {
+  --ink: #f9e9d0;
+  --amber: #ffc279;
+  --muted: #c9af9c;
+  --metal: #4b3a3b;
+  --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100dvh;
+  color: var(--ink);
+  font: 16px system-ui, sans-serif;
+  background: radial-gradient(ellipse at 18% 0%, #3b2734, transparent 60%), #17141d;
+}
+header, main { width: min(1000px, calc(100% - 32px)); margin-inline: auto; }
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 25px 0;
+  border-bottom: 1px solid var(--metal);
+}
+.brand { display: flex; align-items: center; font: 25px Georgia, serif; }
+.dot {
+  width: 9px;
+  height: 9px;
+  margin-right: 12px;
+  border-radius: 50%;
+  background: var(--amber);
+  box-shadow: 0 0 15px #ffae64ae;
+}
+main {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 18px;
+  margin-block: 28px;
+}
+.panel {
+  padding: clamp(16px, 4vw, 30px);
+  background: linear-gradient(145deg, #332630, #211b24 72%);
+  border: 1px solid var(--metal);
+  border-radius: 22px;
+  box-shadow: inset 0 1px #ffffff0d, 0 16px 44px #0e0a103f;
+}
+.timer { text-align: center; }
+h1, h2 { margin: 0 0 16px; font: 400 28px Georgia, serif; }
+h1 { font-size: clamp(38px, 6vw, 56px); letter-spacing: -.04em; }
+.modes, .actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
+button, input { font: inherit; }
+button {
+  cursor: pointer;
+  color: inherit;
+  padding: 10px 13px;
+  border: 1px solid #65504d;
+  border-radius: 7px;
+  background: linear-gradient(#42323a, #30252e);
+}
+button:hover { background: #4a3740; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
+button[aria-pressed=true] {
+  color: var(--amber);
+  border-color: #a57654;
+  background: #3e2c2e;
+}
+button.primary {
+  min-width: 132px;
+  color: #2f1920;
+  font-weight: 750;
+  background: linear-gradient(#ffd59a, #eb9f58);
+  border-color: #ffcc8e;
+  box-shadow: inset 0 -2px #93482b59, 0 4px 12px #0b080e55;
+}
+button.primary:hover { background: #ffcd8e; }
+.dial {
+  --progress: 0deg;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(100%, 300px);
+  aspect-ratio: 1;
+  margin: 22px auto;
+  border: 1px solid #85634e;
+  border-radius: 50%;
+  background: repeating-conic-gradient(#d29a696e 0deg 1deg, transparent 1deg 6deg), #211a24;
+  box-shadow: 0 0 30px #f6a65a12, inset 0 0 15px #0b080e;
+}
+.dial::before, .dial::after { content: ""; position: absolute; border-radius: 50%; }
+.dial::before {
+  inset: 7%;
+  background: conic-gradient(var(--amber) var(--progress), #503944 0);
+}
+.dial::after {
+  inset: 9%;
+  border: 1px solid #755243;
+  background: repeating-linear-gradient(0deg, transparent 0 3px, #08050b30 3px 4px),
+    radial-gradient(ellipse at 50% 45%, #412a32, #1c1620 78%);
+  box-shadow: inset 0 0 20px #100a11;
+}
+.readout { position: relative; z-index: 1; width: 80%; }
+.clock {
+  color: var(--amber);
+  font: 500 clamp(34px, 8vw, 61px)/1 var(--mono);
+  letter-spacing: -.09em;
+  text-shadow: 0 0 20px #ff994d65;
+}
+.muted, small { color: var(--muted); }
+.readout .muted { margin-top: 10px; font-size: .85rem; }
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 28px; }
+.stat { background: #211923; border: 1px solid var(--metal); border-radius: 9px; padding: 12px; }
+.stat strong { display: block; margin-bottom: 5px; color: var(--amber); font: 29px var(--mono); }
+.task { text-align: left; margin: 22px auto 0; max-width: 330px; }
+.task input { margin-top: 7px; width: 100%; }
+input { color: inherit; background: #1c1620; border: 1px solid #71564e; border-radius: 7px; padding: 10px; }
+input::placeholder { color: #aa9291; }
+input[type=checkbox] { accent-color: var(--amber); }
+.history { padding: 0; margin: 0; list-style: none; }
+.history li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 0;
+  border-top: 1px solid var(--metal);
+  overflow-wrap: anywhere;
+}
+.history small { white-space: nowrap; }
+dialog {
+  width: min(420px, calc(100vw - 32px));
+  padding: 24px;
+  color: inherit;
+  background: #2b202a;
+  border: 1px solid #80624f;
+  border-radius: 16px;
+}
+dialog::backdrop { background: #100a14c9; }
+dialog label { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
+dialog input[type=number] { width: 80px; }
+.dialog-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+@media (max-width: 700px) {
+  main { grid-template-columns: 1fr; margin-block: 18px; }
+  header { padding-block: 16px; }
+}
+</style>
+</head>
+<body>
+<header><div class="brand"><span class="dot"></span>Focus Room</div><button id="settings">Settings</button></header>
+<main>
+<section class="panel timer">
+<h1>Focus timer</h1>
+<div class="modes" aria-label="Timer mode">
+<button data-mode="focus" aria-pressed="true">Focus</button><button data-mode="short" aria-pressed="false">Short break</button><button data-mode="long" aria-pressed="false">Long break</button>
+</div>
+<div class="dial" id="dial"><div class="readout"><div class="clock" id="clock" role="timer">25:00</div><div class="muted" id="status" role="status">Ready to focus</div></div></div>
+<div class="actions"><button class="primary" id="toggle">Start</button><button id="reset">Reset</button></div>
+<div class="task"><label for="task">What are you working on?</label><input id="task" maxlength="120" placeholder="e.g. Research target accounts"></div>
+</section>
+<aside class="panel">
+<h2>Today</h2>
+<div class="stats"><div class="stat"><strong id="count">0</strong><small>Focus sessions</small></div><div class="stat"><strong id="minutes">0</strong><small>Focus minutes</small></div></div>
+<h2>Recent sessions</h2>
+<p class="muted" id="empty">Your completed focus sessions will appear here.</p>
+<ul class="history" id="history"></ul>
+</aside>
+</main>
+<dialog id="preferences">
+<form id="settings-form">
+<h2>Session lengths</h2>
+<label>Focus (min)<input name="focus" type="number" min="1" max="180" required></label>
+<label>Short break (min)<input name="short" type="number" min="1" max="60" required></label>
+<label>Long break (min)<input name="long" type="number" min="1" max="90" required></label>
+<label>Play a sound when a session ends<input name="sound" type="checkbox"></label>
+<p class="muted">Changing the current session’s length resets its timer.</p>
+<div class="dialog-actions"><button type="button" id="cancel">Cancel</button><button class="primary">Save</button></div>
+</form>
+</dialog>
+<script>
+const get = id => document.getElementById(id);
+const storageKey = 'focus-room-v1';
+const defaults = {focus:25, short:5, long:15, sound:true};
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem(storageKey)) || {}; } catch {}
+let settings = {...defaults, ...saved.settings};
+let sessions = Array.isArray(saved.sessions) ? saved.sessions : [];
+const names = {focus:'Focus', short:'Short break', long:'Long break'};
+let timer = saved.timer && Object.hasOwn(names,saved.timer.mode) ? saved.timer : fresh('focus');
+let audio;
+get('task').value = saved.task || '';
+function fresh(mode) {
+  const duration = settings[mode] * 60000;
+  return {mode, duration, remaining:duration, ends:null};
+}
+function persist() {
+  try { localStorage.setItem(storageKey,JSON.stringify({settings,sessions,timer,task:get('task').value})); } catch {}
+}
+function paintHistory() {
+  const today = new Date().toDateString();
+  const completed = sessions.filter(entry => new Date(entry.at).toDateString() === today);
+  get('count').textContent = completed.length;
+  get('minutes').textContent = completed.reduce((sum,entry) => sum + entry.minutes,0);
+  get('empty').hidden = sessions.length > 0;
+  get('history').replaceChildren(...sessions.slice(0,8).map(entry => {
+    const li = document.createElement('li');
+    const title = document.createElement('span');
+    const detail = document.createElement('small');
+    title.textContent = entry.task || 'Focus session';
+    detail.textContent = entry.minutes + ' min';
+    li.append(title,detail);
+    return li;
+  }));
+}
+function chime() {
+  if (!settings.sound || audio?.state !== 'running') return;
+  const oscillator = audio.createOscillator();
+  const volume = audio.createGain();
+  oscillator.frequency.value = 660;
+  oscillator.connect(volume);
+  volume.connect(audio.destination);
+  volume.gain.setValueAtTime(.12,audio.currentTime);
+  volume.gain.exponentialRampToValueAtTime(.001,audio.currentTime + .55);
+  oscillator.start();
+  oscillator.stop(audio.currentTime + .55);
+}
+function complete() {
+  const finished = timer.mode;
+  if (finished === 'focus') {
+    sessions.unshift({at:timer.ends,minutes:timer.duration / 60000,task:get('task').value.trim()});
+  }
+  const next = finished === 'focus' ? (sessions.length % 4 === 0 ? 'long' : 'short') : 'focus';
+  timer = {...fresh(next),notice:names[finished] + ' complete'};
+  chime();
+  persist();
+  paintHistory();
+}
+function render() {
+  if (timer.ends && timer.ends <= Date.now()) complete();
+  const remaining = timer.ends ? timer.ends - Date.now() : timer.remaining;
+  const seconds = Math.max(0,Math.ceil(remaining / 1000));
+  const clock = String(Math.floor(seconds / 60)).padStart(2,'0') + ':' + String(seconds % 60).padStart(2,'0');
+  get('clock').textContent = clock;
+  get('dial').style.setProperty('--progress',360 * (1 - remaining / timer.duration) + 'deg');
+  get('toggle').textContent = timer.ends ? 'Pause' : remaining < timer.duration ? 'Resume' : 'Start';
+  const status = timer.ends ? names[timer.mode] + ' in progress' : timer.notice || (remaining < timer.duration ? 'Paused' : 'Ready · ' + names[timer.mode]);
+  if (get('status').textContent !== status) get('status').textContent = status;
+  document.title = clock + ' · ' + names[timer.mode] + ' · Focus Room';
+  document.querySelectorAll('[data-mode]').forEach(button => button.setAttribute('aria-pressed',button.dataset.mode === timer.mode));
+}
+get('toggle').onclick = () => {
+  render();
+  if (timer.ends) {
+    timer.remaining = Math.max(0,timer.ends - Date.now());
+    timer.ends = null;
+  } else {
+    if (settings.sound && window.AudioContext) {
+      try { audio ||= new AudioContext(); audio.resume().catch(() => {}); } catch {}
+    }
+    timer.ends = Date.now() + timer.remaining;
+    delete timer.notice;
+  }
+  persist();
+  render();
+};
+function select(mode) {
+  timer = fresh(mode);
+  persist();
+  render();
+}
+get('reset').onclick = () => select(timer.mode);
+document.querySelectorAll('[data-mode]').forEach(button => button.onclick = () => {
+  if (button.dataset.mode === timer.mode) return;
+  if (timer.remaining < timer.duration || timer.ends) {
+    if (!confirm('Switch modes and reset this session?')) return;
+  }
+  select(button.dataset.mode);
+});
+get('task').oninput = persist;
+const form = get('settings-form');
+get('settings').onclick = () => {
+  for (const mode of Object.keys(names)) form.elements[mode].value = settings[mode];
+  form.elements.sound.checked = settings.sound;
+  get('preferences').showModal();
+};
+get('cancel').onclick = () => get('preferences').close();
+form.onsubmit = event => {
+  event.preventDefault();
+  const oldDuration = settings[timer.mode];
+  for (const mode of Object.keys(names)) settings[mode] = Number(form.elements[mode].value);
+  settings.sound = form.elements.sound.checked;
+  if (oldDuration !== settings[timer.mode]) timer = fresh(timer.mode);
+  get('preferences').close();
+  persist();
+  render();
+};
+let day = new Date().toDateString();
+setInterval(() => {
+  render();
+  const currentDay = new Date().toDateString();
+  if (day !== currentDay) {
+    day = currentDay;
+    paintHistory();
+  }
+},250);
+paintHistory();
+render();
+</script>
+</body>
+</html>
